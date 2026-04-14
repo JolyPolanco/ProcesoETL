@@ -13,7 +13,8 @@ namespace proceso_etl.Infraestructure.Configurations.Dwh
         {
             entity.HasKey(e => e.TimeId).HasName("PK__Time__E04ED9476C259A71");
 
-            entity.Property(e => e.TimeId).ValueGeneratedNever();
+            entity.Property(e => e.TimeId)
+      .ValueGeneratedOnAdd();
 
             OnConfigurePartial(entity);
         }

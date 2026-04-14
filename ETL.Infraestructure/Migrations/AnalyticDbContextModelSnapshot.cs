@@ -123,7 +123,10 @@ namespace ETL.Infraestructure.Migrations
             modelBuilder.Entity("proceso_etl.Entities.Dwh.dim.Time", b =>
                 {
                     b.Property<int>("TimeId")
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("TimeId"));
 
                     b.Property<int>("DayNumber")
                         .HasColumnType("int");

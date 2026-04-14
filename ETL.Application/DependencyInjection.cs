@@ -22,6 +22,10 @@ namespace ETL.Application
             services.AddScoped<IExtractorOrquestrator, ExtractorOrquestrator>();
             services.AddScoped<ICsvLoaderOrquestrator, CsvLoaderOrquestrator>();
             services.AddScoped<ITempFileSaver, TempFileSaver>();
+            services.AddScoped<IDataWhHandler, DataWhHandler>();
+            services.AddScoped<IStagingReader, JsonStagingReader>();
+
+            
 
         }
     }

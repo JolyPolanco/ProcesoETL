@@ -40,7 +40,15 @@ namespace ETL.Infraestructure.Contexts
 
             OnModelCreatingPartial(modelBuilder);
         }
-
+        protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+        {
+            if (!optionsBuilder.IsConfigured)
+            {
+                optionsBuilder.UseSqlServer(
+                    "Server=.;Database=SalesDW;Trusted_Connection=True;TrustServerCertificate=True;"
+                );
+            }
+        }
         partial void OnModelCreatingPartial(ModelBuilder modelBuilder);
     }
 

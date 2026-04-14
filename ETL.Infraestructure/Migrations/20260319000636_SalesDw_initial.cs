@@ -106,7 +106,8 @@ namespace ETL.Infraestructure.Migrations
                 schema: "dim",
                 columns: table => new
                 {
-                    TimeId = table.Column<int>(type: "int", nullable: false),
+                    TimeId = table.Column<int>(type: "int", nullable: false)
+                    .Annotation("SqlServer:Identity", "1, 1"),
                     FullDate = table.Column<DateOnly>(type: "date", nullable: false),
                     DayNumber = table.Column<int>(type: "int", nullable: false),
                     MonthNumber = table.Column<int>(type: "int", nullable: false),
