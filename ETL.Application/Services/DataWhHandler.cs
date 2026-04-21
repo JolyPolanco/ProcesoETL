@@ -16,6 +16,7 @@ namespace ETL.Application.Services
         private readonly IDwProductRepository _dwProductRepository;
         private readonly IDwLocationRepository _dwLocationRepository;
         private readonly IStagingReader _staging;
+        private readonly IDwSaleRepository _dwSaleRepository;
 
         public DataWhHandler(
             IDwCustomerRepository dwCustomerRepository,
@@ -24,6 +25,7 @@ namespace ETL.Application.Services
             IDwOrderStatusRepository dwOrderStatusRepository,
             IDwProductRepository dwProductRepository,
             IDwLocationRepository dwLocationRepository,
+            IDwSaleRepository wSaleRepository,
             IStagingReader staging
         )
         {
@@ -33,6 +35,7 @@ namespace ETL.Application.Services
             _dwProductRepository = dwProductRepository;
             _dwLocationRepository = dwLocationRepository;
             _staging = staging;
+            _dwSaleRepository= dwSaleRepository;
         }
 
         // =============================
@@ -65,7 +68,7 @@ namespace ETL.Application.Services
             await LoadProducts(products);
             await LoadOrderStatus(orders);
             await LoadTime(orders);
-
+            await LoadSales(orders,details);
             Log("Proceso ETL finalizado");
         }
 
@@ -212,5 +215,68 @@ namespace ETL.Application.Services
             Log($"Fechas insertadas: {times.Count}");
         }
 
+
+        // =============================
+        // FACT: SALES
+        // =============================
+        private async Task LoadSales(
+            IEnumerable<OrderCsvModel> orders,
+            IEnumerable<OrderDetail> details)
+        {
+            Log("Cargando tabla de hechos: Sales");
+
+            var times = await _dwTimeRepository.GetAllListAsync();
+            var statuses = await _dwOrderStatusRepository.GetAllListAsync();
+            var customers = await _dwCustomerRepository.GetAllListAsync();
+
+            var sales = new List<Sale>();
+
+            foreach (var o in orders)
+            {
+                var date = NormalizerHelper.ParseDate(o.OrderDate);
+                if (!date.HasValue)
+                {
+                    LogError($"Fecha inválida en Order {o.OrderID}");
+                    continue;
+                }
+
+                var time = times.FirstOrDefault(t => t.FullDate == date.Value);
+                var status = statuses.FirstOrDefault(s =>
+                    s.StatusName == NormalizerHelper.NormalizeText(o.Status));
+                var customer = customers.FirstOrDefault(c =>
+                    c.CustomerId == o.CustomerID);
+
+                if (time == null || status == null || customer == null)
+                {
+                    LogError($"Datos incompletos en Order {o.OrderID}");
+                    continue;
+                }
+
+                var orderDetails = details.Where(d => d.OrderId == o.OrderID);
+
+                foreach (var d in orderDetails)
+                {
+                    if (!NormalizerHelper.IsValidNumber(d.Quantity) ||
+                        !NormalizerHelper.IsValidNumber(d.UnitPrice))
+                        continue;
+
+                    sales.Add(new Sale
+                    {
+                        ProductId = d.ProductId,
+                        CustomerId = customer.CustomerId,
+                        TimeId = time.TimeId,
+                        StatusId = status.StatusId,
+                        LocationId = customer.LocationId,
+                        Quantity = d.Quantity,
+                        UnitPrice = d.UnitPrice,
+                        TotalAmount = d.Quantity * d.UnitPrice
+                    });
+                }
+            }
+
+            await _dwSaleRepository.InsertBulkAsync(sales);
+
+            Log($"Ventas insertadas: {sales.Count}");
+        }
     }
 }
